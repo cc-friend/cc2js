@@ -19,6 +19,7 @@ import { type BunModule, getModuleContents, getModuleSource, type ParsedBunBinar
 import { type BundledFile, bundleGraph, bunfsRelative, collectGraph, isEsmGraph } from './bundle';
 import { debun } from './debun';
 import { hostPlatform, obtainBinary } from './download';
+import { esbuildFlavor } from './esb';
 import defaultLog, { type Logger } from './log';
 import { fetchRipgrep } from './ripgrep';
 import { transpile } from './transpile';
@@ -178,8 +179,8 @@ export async function convert(opts: ConvertOptions): Promise<ConvertResult> {
     const graph = isEsmGraph(entry, entrySource) ? collectGraph(parsed, entry) : null;
     let builds: BundledFile[];
     if (graph) {
-      log.info('Code-split ESM entry — re-bundling ' + graph.reachable + ' modules');
-      // esbuild-wasm takes minutes over this and prints nothing, so keep a live
+      log.info('Code-split ESM entry — re-bundling ' + graph.reachable + ' modules (' + esbuildFlavor + ' esbuild)');
+      // esbuild can take minutes over this and prints nothing, so keep a live
       // line going: a module count while it loads, then a sweep while it links
       // and writes (a stretch with no callbacks to count).
       let loaded = 0;
