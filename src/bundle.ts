@@ -25,7 +25,7 @@ import type { Plugin } from 'esbuild-wasm';
 import { type BunModule, getModuleSource, type ParsedBunBinary } from 'unbunjs';
 
 import { invokeCjs } from './debun';
-import { ensureReady, esbuild } from './esb';
+import { ensureReady } from './esb';
 
 const NS = 'bunfs';
 const OUTDIR = '/cc2js';
@@ -159,7 +159,7 @@ export function bunfsRelative(name: string): string {
 }
 
 export async function bundleGraph(graph: EsmGraph, opts: BundleOptions): Promise<BundledFile[]> {
-  await ensureReady();
+  const esbuild = await ensureReady();
 
   // `out` is the output path minus the `.js` esbuild appends. The entry always
   // lands on cli.js; the extras keep the path the bundle looks them up by.

@@ -70,6 +70,9 @@
     "esbuild-wasm": "^0.28.1",
     "unbunjs": "^2.0.0"
   },
+  "optionalDependencies": {
+    "esbuild": "^0.28.1"
+  },
   "devDependencies": {
     "@biomejs/biome": "^2.5.2",
     "@types/node": "^26.1.0",

@@ -15,6 +15,9 @@
         "typescript": "^6.0.3",
         "vbt": "^2.0.0",
       },
+      "optionalDependencies": {
+        "esbuild": "^0.28.1",
+      },
     },
   },
   "packages": {
