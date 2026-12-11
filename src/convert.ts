@@ -18,7 +18,7 @@ import { type BunModule, getModuleContents, getModuleSource, type ParsedBunBinar
 
 import { type BundledFile, bundleGraph, bunfsRelative, collectGraph, isEsmGraph } from './bundle';
 import { debun } from './debun';
-import { hostPlatform, obtainBinary } from './download';
+import { AOT_REASON, hostPlatform, obtainBinary } from './download';
 import { esbuildFlavor } from './esb';
 import defaultLog, { type Logger } from './log';
 import { fetchRipgrep } from './ripgrep';
@@ -155,6 +155,8 @@ export async function convert(opts: ConvertOptions): Promise<ConvertResult> {
     const entry = pickEntry(parsed.modules);
     if (!entry) throw new Error('could not identify the cli.js entry module');
     const entrySource = getModuleSource(parsed, entry);
+    // an AOT build (2.1.339+) keeps the module names but none of their source
+    if (!entrySource.trim()) throw new Error('the entry module has no JavaScript source. ' + AOT_REASON);
     const version = sniffVersion(entrySource) || (/^[0-9.]+/.test(String(opts.input)) ? opts.input : 'unknown');
     log.ok(
       'Found ' +

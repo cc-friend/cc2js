@@ -6,7 +6,10 @@
 
 [English](README.md) | **中文** | [Français](README.fr.md)
 
-这个 CLI 工具可以把任意 Claude Code 版本的 Bun 编译二进制转换为纯 JavaScript（Node.js）构建，可在普通 **Node 18+** 上运行。无需 Bun 运行时。基于 [unbun](https://github.com/cc-friend/unbun)。
+> [!IMPORTANT]
+> **Claude Code 2.1.337 是 cc2js 能转换的最后一个版本。** 从 2026 年 12 月 7 日发布的 2.1.339 起，Anthropic 把 Claude Code 提前编译（AOT）成机器码，二进制里已经没有可以转换的 JavaScript。因此 `cc2js`、`latest`、`stable` 以及任何更新的版本都会改为安装 **2.1.337**（2.1.338 从未发布）。详见[为什么 2.1.337 是最后一个版本](#为什么-21337-是最后一个版本)。
+
+这个 CLI 工具可以把 Claude Code（2.1.337 及以前的任意版本）的 Bun 编译二进制转换为纯 JavaScript（Node.js）构建，可在普通 **Node 18+** 上运行。无需 Bun 运行时。基于 [unbun](https://github.com/cc-friend/unbun)。
 
 Anthropic 的 Claude Code 2.1.112+ 以 [Bun](https://bun.sh)（[`--compile`](https://bun.com/docs/bundler/executables)）编译的二进制形式发布。cc2js 会下载它，用 unbun 解析内嵌的模块图，让入口能在 Node 下运行——旧版本带的是单个 CommonJS bundle，做去 Bun 化（de-bun）即可；新版本被代码分割成约 1800 个 ESM chunk，则重新打包回单文件——再转译为单个 Node 兼容的 `cli.js`（最低 Node 18），并打包 ripgrep 以及 Bun 原生提供的那些运行时依赖。
 
@@ -20,7 +23,7 @@ npm i -g cc2js
 
 （然后直接运行 `cc2js`；或者不安装，改用 `npx cc2js`。）
 
-把最新版 Claude Code 装成 `PATH` 上的 `cc2` 命令（或更新）：
+把 Claude Code 装成 `PATH` 上的 `cc2` 命令（或更新）。装的是最后一个可转换的版本 2.1.337，见上文：
 
 ```sh
 cc2js          # = cc2js latest --link-name cc2
@@ -70,13 +73,14 @@ cc2js clean  # 删除没有命令在用的版本（--all：全部删除）；或
 
 ```
 cc2js [<version|latest|stable|tarball|binary>] [options]
-cc2js                  安装/更新最新版为 `cc2`（= cc2js latest）
+cc2js                  安装/更新最新版为 `cc2`（= cc2js latest；最高到 2.1.337）
 cc2js ls | rm <version> | delink [name] | clean [--all]   管理已安装的版本与链接
 
 任何版本默认都会安装（装到 ~/.cc2js，作为 PATH 上的 `cc2`）；想要文件夹就加 -o。
 
 输入：
   <version>            例如 2.1.185，或 "latest" / "stable"。
+                       比 2.1.337 新的版本都会改为安装 2.1.337（见下文）。
                        从 downloads.claude.ai 下载（依次回退到 GitHub、npm）。
   <tarball|binary>     一个 claude-*.tar.gz，或已解压出来的 Bun `claude` 二进制。
 
@@ -112,6 +116,20 @@ cc2js ls | rm <version> | delink [name] | clean [--all]   管理已安装的版�
 默认（不带 `-o`）时，产物放到 `~/.cc2js/versions/`，并放一个 launcher（默认 `cc2`）到 `~/.local/bin`（Windows 上是 `cc2.cmd` + `cc2.ps1` + 一个 Git Bash 用的 `cc2`，位于 `%USERPROFILE%\.cc2js\bin`）。若该目录还不在 PATH 上，cc2js 会替你加进去 —— Windows 写用户级 PATH（走环境变量 API，不是 `setx`），bash/zsh 写对应 rc —— 然后你开一个新终端即可生效（已经开着的终端任何进程都改不了）。它不会重复添加，也不动本来就能用的 PATH；`--no-add-path` 可关掉（改为只打印那一行），fish/tcsh 则始终给你一条正确语法的手动命令。
 
 每次安装/更新都会报告结果：`linked`（首次安装）、`updated`（`old → new`）或 `unchanged`（已是最新）。
+
+## 为什么 2.1.337 是最后一个版本
+
+cc2js 的原理是取出 Bun 嵌在 Claude Code 二进制里的 JavaScript，让它在 Node 上运行。到 2.1.337 为止，这些 JavaScript 都完整地在里面：Bun 保存每个模块的源码，运行时由 JavaScriptCore 解释执行并即时编译（JIT）。
+
+从 **2.1.339** 起，Anthropic 改用 Bun 的提前编译器（[`bun build --compile --aot`](https://bun.com/docs/compiler/executables)）构建 Claude Code。它的[更新日志](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md)写道：*"Changed the binaries for every platform to be compiled ahead of time"*（所有平台的二进制都改为提前编译）。Bun 在构建时就把 JavaScript 编译成 x64 / ARM64 机器码，并把字符串和对象预先排进一个从可执行文件直接映射的静态堆。模块名还在，但源码是空的。已经没有 JavaScript 可以转换了，要拿回源码只能反编译机器码。这不是 cc2js 能做的，也不是更新 unbun 能解决的。（2.1.338 从未发布。）
+
+cc2js 的处理方式：
+
+- `cc2js`、`cc2js latest`、`cc2js stable`，以及明确指定的、比 2.1.337 新的任何版本，都会改为安装 **2.1.337**，并用粗红字说明原因。
+- 如果给的是 AOT 版本的本地 tarball 或二进制，会直接报错，而不是生成一个什么都不做的 `cli.js`。
+- 2.1.337 及所有更早的版本照常转换。
+
+所以 cc2js 已经无法跟进 Claude Code 的新版本。如果 Anthropic 以后重新发布 JavaScript，cc2js 可以解除这个上限。
 
 ## 工作原理
 

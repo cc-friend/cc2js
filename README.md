@@ -6,7 +6,10 @@
 
 **English** | [中文](README.zh.md) | [Français](README.fr.md)
 
-This CLI tool can convert Bun-compiled binaries of any Claude Code version into a pure JavaScript (Node.js) build that runs on plain **Node 18+**. No Bun runtime required. Built on [unbun](https://github.com/cc-friend/unbun).
+> [!IMPORTANT]
+> **Claude Code 2.1.337 is the last version cc2js can convert.** From 2.1.339, released on December 7, 2026, Anthropic compiles Claude Code ahead of time (AOT) into machine code, so its binaries no longer contain any JavaScript to convert. `cc2js`, `latest`, `stable` and any newer version therefore install **2.1.337** (2.1.338 was never released). See [Why 2.1.337 is the last version](#why-21337-is-the-last-version).
+
+This CLI tool can convert Bun-compiled binaries of Claude Code (any version up to 2.1.337) into a pure JavaScript (Node.js) build that runs on plain **Node 18+**. No Bun runtime required. Built on [unbun](https://github.com/cc-friend/unbun).
 
 Anthropic's Claude Code 2.1.112+ ships as a [Bun](https://bun.sh) [`--compile`](https://bun.com/docs/bundler/executables)'d binary. cc2js downloads it, parses the embedded module graph with unbun, makes the entry runnable under Node — de-bunning the single CommonJS bundle older releases carry, or re-bundling the ~1800 ESM chunks the newer code-split ones are cut into — transpiles it to a single Node-compatible `cli.js` (Node 18 minimum), and bundles ripgrep plus the runtime deps Bun provided natively.
 
@@ -20,7 +23,7 @@ npm i -g cc2js
 
 (Then run `cc2js` directly; or skip the install and use `npx cc2js` instead.)
 
-Install / update the latest Claude Code as a `cc2` command on your `PATH`:
+Install / update Claude Code as a `cc2` command on your `PATH` (2.1.337, the last convertible version — see above):
 
 ```sh
 cc2js          # = cc2js latest --link-name cc2
@@ -70,13 +73,14 @@ Native addons and `rg` are platform-specific, so build with `--platform` for you
 
 ```
 cc2js [<version|latest|stable|tarball|binary>] [options]
-cc2js                  install/update the latest as `cc2` (= cc2js latest)
+cc2js                  install/update the latest as `cc2` (= cc2js latest; capped at 2.1.337)
 cc2js ls | rm <version> | delink [name] | clean [--all]   manage installed versions & links
 
 Any version installs by default (to ~/.cc2js, as `cc2` on PATH); pass -o to get a folder instead.
 
 Input:
   <version>            e.g. 2.1.185, or "latest" / "stable".
+                       Anything newer than 2.1.337 installs 2.1.337 (see below).
                        Downloaded from downloads.claude.ai (falls back to GitHub, then npm).
   <tarball|binary>     a claude-*.tar.gz or an already-extracted Bun `claude` binary.
 
@@ -112,6 +116,20 @@ With `-o <dir>` (or `--no-link`) cc2js converts into a folder containing `cli.js
 By default (no `-o`) the build instead goes to `~/.cc2js/versions/` and a launcher (default `cc2`) lands in `~/.local/bin` (on Windows: `cc2.cmd` + `cc2.ps1` + a Git Bash `cc2` in `%USERPROFILE%\.cc2js\bin`). If that dir isn't already on your PATH, cc2js adds it for you — the Windows user PATH (via the environment API, not `setx`), or your bash/zsh rc — then you open a new terminal to pick it up (an already-open shell can't be changed by any process). It never adds a duplicate and leaves an already-working PATH untouched; `--no-add-path` opts out (prints the line instead), and fish/tcsh always get a correct manual line.
 
 Each install/update reports its outcome: `linked` (first time), `updated` (`old → new`), or `unchanged` (already current).
+
+## Why 2.1.337 is the last version
+
+cc2js works by taking the JavaScript that Bun embeds in Claude Code's binary and making it run on Node. Up to 2.1.337 that JavaScript is all there: Bun stores each module's source and runs it with JavaScriptCore's interpreter and JIT.
+
+From **2.1.339** on, Anthropic builds Claude Code with Bun's ahead-of-time compiler ([`bun build --compile --aot`](https://bun.com/docs/compiler/executables)). Its [changelog](https://github.com/anthropics/claude-code/blob/main/CHANGELOG.md) says: *"Changed the binaries for every platform to be compiled ahead of time"*. Bun compiles the JavaScript to x64 / ARM64 machine code at build time and lays out its strings and objects in a static heap mapped from the executable. The module names are still there, but their source is empty. There is no JavaScript left to convert, and getting it back would mean decompiling machine code. That is not something cc2js can do, and not something a newer unbun can fix. (2.1.338 was never published.)
+
+What cc2js does about it:
+
+- `cc2js`, `cc2js latest`, `cc2js stable` and any explicit version newer than 2.1.337 install **2.1.337** instead, and print the reason in bold red.
+- A local tarball or binary of an AOT build stops with an error, instead of producing a `cli.js` that does nothing.
+- 2.1.337 and every older version convert as before.
+
+So cc2js can no longer follow new Claude Code releases. If Anthropic ever ships the JavaScript again, cc2js can lift the cap.
 
 ## How it works
 

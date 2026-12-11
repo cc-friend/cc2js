@@ -7,7 +7,7 @@
 import path from 'node:path';
 import readline from 'node:readline';
 import { convert } from './convert';
-import { hostPlatform, PLATFORMS } from './download';
+import { hostPlatform, LAST_CONVERTIBLE, PLATFORMS } from './download';
 import { cc2Home, defaultBinDir, install } from './install';
 import { delinkLauncher } from './link';
 import log from './log';
@@ -176,6 +176,10 @@ function help(): void {
       '  cc2js [<version|latest|stable|tarball|binary>] [options]\n' +
       '  cc2js                  install/update the latest Claude Code as `cc2` (= cc2js latest)\n' +
       '  cc2js ls | rm <version> | delink [name] | clean [--all]   manage installed versions & links\n\n' +
+      'Claude Code 2.1.339+ is compiled ahead of time and has no JavaScript to convert:\n' +
+      'latest, stable and any newer version install ' +
+      LAST_CONVERTIBLE +
+      ', the last convertible release.\n\n' +
       'By default cc2js installs to ~/.cc2js and puts a `cc2` command on PATH.\n' +
       'Pass -o (or --no-link) to just convert into a folder instead.\n\n' +
       'Options:\n' +

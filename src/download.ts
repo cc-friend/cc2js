@@ -283,19 +283,54 @@ function fileHasBunTrailer(file: string): boolean {
   }
 }
 
-// Resolve a release channel ("latest" / "stable") to a concrete version.
-export function resolveChannel(input: string, log?: Logger): Promise<string> {
+/*
+ * From 2.1.339 on, Claude Code ships compiled ahead of time (AOT): Bun turns its
+ * JavaScript into machine code at build time, so the binary no longer carries
+ * the JavaScript source cc2js converts (2.1.338 was never released). 2.1.337 is
+ * the last release cc2js can convert, so any newer version — named, or reached
+ * through latest / stable — is replaced by it.
+ */
+export const LAST_CONVERTIBLE = '2.1.337';
+
+/** true when `version` (x.y.z…) is newer than LAST_CONVERTIBLE */
+export function isPastLastConvertible(version: string): boolean {
+  const a = version.split(/[.-]/, 3).map(Number);
+  const b = LAST_CONVERTIBLE.split('.').map(Number);
+  for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] > b[i];
+  return false;
+}
+
+/** why a release after LAST_CONVERTIBLE cannot be converted (also thrown for a local AOT binary) */
+export const AOT_REASON =
+  'From 2.1.339 on, Claude Code is compiled ahead of time (AOT) into machine code, so its binaries no longer ' +
+  'contain the JavaScript source that cc2js converts. ' +
+  LAST_CONVERTIBLE +
+  ' is the last release cc2js can convert.';
+
+// Resolve a release channel ("latest" / "stable") to a concrete version, and
+// any version past LAST_CONVERTIBLE to LAST_CONVERTIBLE (saying why, in bold red).
+export async function resolveChannel(input: string, log?: Logger): Promise<string> {
   const s = String(input).trim();
+  let v = s;
   if (s === 'latest' || s === 'stable') {
-    return getText(CLAUDE_BASE + '/' + s).then((raw) => {
-      const v = String(raw).trim();
-      if (!/^[0-9]+\.[0-9]+\.[0-9]+/.test(v))
-        throw new Error('bad version for "' + s + '": ' + JSON.stringify(v.slice(0, 40)));
-      if (log) log.info(s + ' → ' + v);
-      return v;
-    });
+    v = String(await getText(CLAUDE_BASE + '/' + s)).trim();
+    if (!/^[0-9]+\.[0-9]+\.[0-9]+/.test(v))
+      throw new Error('bad version for "' + s + '": ' + JSON.stringify(v.slice(0, 40)));
+    if (log) log.info(s + ' → ' + v);
   }
-  return Promise.resolve(s);
+  if (/^[0-9]+\.[0-9]+\.[0-9]+/.test(v) && isPastLastConvertible(v)) {
+    if (log) {
+      const loud = (m: string) => log.c.bold(log.c.red(m));
+      log.raw(
+        loud('! Claude Code ' + v + ' cannot be converted — using ' + LAST_CONVERTIBLE + ' instead.') +
+          '\n' +
+          loud('  ' + AOT_REASON) +
+          '\n'
+      );
+    }
+    return LAST_CONVERTIBLE;
+  }
+  return v;
 }
 
 // ---- public: resolve `input` (version | latest | stable | tarball | binary) to a binary path ----
