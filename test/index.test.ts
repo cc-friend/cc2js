@@ -8,6 +8,7 @@ import './cli.test';
 import './convert.test';
 import './debun.test';
 import './download.test';
+import './esb.test';
 import './install.test';
 import './link.test';
 import './log.test';

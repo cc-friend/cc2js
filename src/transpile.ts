@@ -7,10 +7,10 @@
  * This is the tail of the pipeline for the single-bundle shape only; the
  * code-split ESM shape is lowered by esbuild while bundling (see bundle.ts).
  */
-import { ensureReady, esbuild } from './esb';
+import { ensureReady } from './esb';
 
 export async function transpile(debunnedSource: string, polyfills: string, target: string): Promise<string> {
-  await ensureReady();
+  const esbuild = await ensureReady();
   const src = debunnedSource.replace(/^#![^\n]*\n/, ''); // strip shebang for esbuild
   const result = await esbuild.transform(src, {
     loader: 'js',
